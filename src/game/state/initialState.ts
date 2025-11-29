@@ -60,6 +60,9 @@ export function createInitialState(): GameState {
         currentHealth: unitDefinition.maxHealth,
         hasMoved: false,
         hasAttacked: false,
+        kills: 0,
+        isVeteran: false,
+        persistUsed: false,
       });
 
       // Update hex to reference unit
@@ -102,6 +105,7 @@ export function createInitialState(): GameState {
     isGameOver: false,
     winner: null,
     lastCombatResult: null,
+    lastRuinResult: null,
     recruitmentQueues,
     showRecruitmentPanel: false,
     selectedStrongholdHexId: null,

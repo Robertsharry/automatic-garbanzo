@@ -20,6 +20,9 @@ export interface PixelCoord {
 // Hex identifier string "q,r"
 export type HexId = `${number},${number}`;
 
+// Ruin reward types
+export type RuinReward = 'salvage' | 'heal' | 'veteran' | 'reveal';
+
 // A single hex tile on the map
 export interface HexTile {
   coord: AxialCoord;
@@ -28,6 +31,9 @@ export interface HexTile {
   isStronghold: boolean;
   strongholdName?: string;
   unitId: string | null;
+  // Ruins - explorable for rewards
+  hasRuin: boolean;
+  ruinExplored: boolean;
 }
 
 // Import types we reference

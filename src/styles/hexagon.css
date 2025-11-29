@@ -291,3 +291,85 @@
 .hex-tile:hover .stronghold-name {
   opacity: 1;
 }
+
+/* Ruin indicator */
+.hex-tile.has-ruin {
+  background: linear-gradient(135deg, #3a3a3a 0%, #4a4a3a 50%, #3a3a3a 100%);
+}
+
+.ruin-icon {
+  font-size: 1.5rem;
+  filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+  animation: ruin-glow 2s ease-in-out infinite;
+}
+
+@keyframes ruin-glow {
+  0%, 100% { filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5)) brightness(1); }
+  50% { filter: drop-shadow(2px 2px 6px rgba(255,215,0,0.5)) brightness(1.2); }
+}
+
+.stronghold-icon {
+  font-size: 1.4rem;
+  filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+}
+
+/* Veteran badge */
+.veteran-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  font-size: 0.7rem;
+  z-index: 10;
+  animation: veteran-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes veteran-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+.unit-sprite.veteran {
+  border: 2px solid gold;
+  border-radius: 50%;
+  padding: 2px;
+  background: rgba(255, 215, 0, 0.1);
+}
+
+/* Kill count indicator */
+.kill-count {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  font-size: 0.55rem;
+  background: #333;
+  color: #fff;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #666;
+  font-weight: bold;
+}
+
+/* HP text under health bar */
+.hp-text {
+  font-size: 0.5rem;
+  color: #ccc;
+  margin-top: 1px;
+  text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+}
+
+/* Improved unit sprite with faction border */
+.unit-sprite {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  padding: 2px;
+  transition: border-color 0.2s ease;
+}

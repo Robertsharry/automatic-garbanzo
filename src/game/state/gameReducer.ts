@@ -1,13 +1,17 @@
-import { GameState, GameAction, CombatResult, RecruitmentOrder } from '../../types/game';
+import { GameState, GameAction, CombatResult, RecruitmentOrder, RuinResult } from '../../types/game';
 import { HexId } from '../../types/hex';
-import { Unit, UNIT_DEFINITIONS } from '../../types/units';
+import { Unit, UNIT_DEFINITIONS, VETERAN_KILL_THRESHOLD, VETERAN_HP_BONUS } from '../../types/units';
 import { FactionId } from '../../types/factions';
 import { coordToId, getNeighbors } from '../../utils/hexMath';
 import { getReachableHexes, getAttackableHexes, getUnitAtHex } from '../systems/movement';
-import { calculateDamage } from '../systems/combat';
+import { resolveCombat, getMaxHealth } from '../systems/combat';
 import { calculateIncome } from '../systems/economy';
 import { createInitialState } from './initialState';
 import { TERRITORY_VICTORY_PERCENT } from '../../constants/gameConfig';
+
+// Ruin salvage reward range
+const RUIN_SALVAGE_MIN = 5;
+const RUIN_SALVAGE_MAX = 15;
 
 // Generate unique IDs for units
 let unitIdCounter = 1000;
@@ -61,12 +65,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       // Verify the move is valid
       if (!state.highlightedHexes.has(targetHexId)) return state;
 
+      const unitDef = UNIT_DEFINITIONS[unit.type];
+      const hasDash = unitDef.skills.includes('dash');
+
       // Update unit position
       const newUnits = new Map(state.units);
       newUnits.set(action.unitId, {
         ...unit,
         position: action.to,
         hasMoved: true,
+        // Dash skill: can still attack after moving
+        hasAttacked: hasDash ? unit.hasAttacked : unit.hasAttacked,
       });
 
       // Update hex references
@@ -79,10 +88,59 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         newHexes.set(oldHexId, { ...oldHex, unitId: null });
       }
 
-      // Set new hex
+      // Set new hex and capture territory
       const newHex = newHexes.get(targetHexId);
+      let ruinResult: RuinResult | null = null;
+      const newFactions = new Map(state.factions);
+
       if (newHex) {
-        newHexes.set(targetHexId, { ...newHex, unitId: action.unitId });
+        // Capture territory for the unit's owner
+        const updatedHex = {
+          ...newHex,
+          unitId: action.unitId,
+          owner: unit.owner,
+        };
+
+        // Check for unexplored ruin
+        if (newHex.hasRuin && !newHex.ruinExplored) {
+          updatedHex.ruinExplored = true;
+
+          // Random reward
+          const roll = Math.random();
+          if (roll < 0.6) {
+            // Salvage reward (60%)
+            const amount = Math.floor(Math.random() * (RUIN_SALVAGE_MAX - RUIN_SALVAGE_MIN + 1)) + RUIN_SALVAGE_MIN;
+            ruinResult = { hexId: targetHexId, reward: 'salvage', amount };
+
+            // Add salvage to faction
+            const faction = newFactions.get(unit.owner);
+            if (faction) {
+              newFactions.set(unit.owner, { ...faction, salvage: faction.salvage + amount });
+            }
+          } else if (roll < 0.85) {
+            // Heal reward (25%)
+            ruinResult = { hexId: targetHexId, reward: 'heal' };
+            const maxHp = getMaxHealth(unit);
+            const healedUnit = newUnits.get(action.unitId)!;
+            newUnits.set(action.unitId, {
+              ...healedUnit,
+              currentHealth: maxHp,
+            });
+          } else {
+            // Instant veteran (15%)
+            ruinResult = { hexId: targetHexId, reward: 'veteran' };
+            const upgradedUnit = newUnits.get(action.unitId)!;
+            if (!upgradedUnit.isVeteran) {
+              newUnits.set(action.unitId, {
+                ...upgradedUnit,
+                isVeteran: true,
+                currentHealth: upgradedUnit.currentHealth + VETERAN_HP_BONUS,
+              });
+            }
+          }
+        }
+
+        newHexes.set(targetHexId, updatedHex);
       }
 
       // Recalculate attackable hexes from new position
@@ -95,8 +153,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         units: newUnits,
         hexes: newHexes,
+        factions: newFactions,
         highlightedHexes: new Set(), // Clear movement highlights
         attackableHexes,
+        lastRuinResult: ruinResult,
       };
     }
 
@@ -113,53 +173,88 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       if (!attackerHex || !defenderHex) return state;
 
-      // Calculate damage
-      const { damage, defenderDestroyed } = calculateDamage(
-        attacker,
-        defender,
-        attackerHex,
-        defenderHex
-      );
+      // Resolve combat with retaliation
+      const combat = resolveCombat(attacker, defender, attackerHex, defenderHex);
 
       const newUnits = new Map(state.units);
       const newHexes = new Map(state.hexes);
 
-      // Update attacker (mark as attacked)
-      newUnits.set(action.attackerId, {
+      const attackerDef = UNIT_DEFINITIONS[attacker.type];
+      const hasEscape = attackerDef.skills.includes('escape');
+
+      // Track if attacker gets promoted
+      let attackerPromoted = false;
+
+      // Update attacker
+      let updatedAttacker = {
         ...attacker,
         hasAttacked: true,
-      });
+        // Escape skill: can still move after attacking
+        hasMoved: hasEscape ? attacker.hasMoved : true,
+      };
+
+      // Apply retaliation damage to attacker
+      if (combat.defenderDamage > 0) {
+        updatedAttacker.currentHealth = attacker.currentHealth - combat.defenderDamage;
+      }
+
+      // Check if attacker got a kill - update kills and check for veteran
+      if (combat.attackerKilledDefender && !attacker.isVeteran) {
+        const newKills = attacker.kills + 1;
+        updatedAttacker.kills = newKills;
+
+        if (newKills >= VETERAN_KILL_THRESHOLD) {
+          updatedAttacker.isVeteran = true;
+          updatedAttacker.currentHealth = updatedAttacker.currentHealth + VETERAN_HP_BONUS;
+          attackerPromoted = true;
+        }
+      }
+
+      // Handle attacker destruction from retaliation
+      if (combat.attackerDestroyed) {
+        newUnits.delete(action.attackerId);
+        newHexes.set(attackerHexId, { ...attackerHex, unitId: null });
+      } else {
+        newUnits.set(action.attackerId, updatedAttacker);
+      }
+
+      // Handle defender
+      if (combat.defenderDestroyed) {
+        newUnits.delete(action.defenderId);
+        newHexes.set(defenderHexId, { ...defenderHex, unitId: null });
+      } else {
+        newUnits.set(action.defenderId, {
+          ...defender,
+          currentHealth: defender.currentHealth - combat.attackerDamage,
+        });
+      }
 
       // Combat result for UI feedback
       const combatResult: CombatResult = {
         attackerId: action.attackerId,
         defenderId: action.defenderId,
-        damage,
-        defenderDestroyed,
+        attackerDamage: combat.attackerDamage,
+        defenderDamage: combat.defenderDamage,
+        defenderDestroyed: combat.defenderDestroyed,
+        attackerDestroyed: combat.attackerDestroyed,
         attackerPosition: attacker.position,
         defenderPosition: defender.position,
+        attackerGotKill: combat.attackerKilledDefender,
+        attackerPromoted,
       };
 
-      if (defenderDestroyed) {
-        // Remove defender
-        newUnits.delete(action.defenderId);
-
-        // Clear defender's hex
-        newHexes.set(defenderHexId, { ...defenderHex, unitId: null });
-      } else {
-        // Update defender health
-        newUnits.set(action.defenderId, {
-          ...defender,
-          currentHealth: defender.currentHealth - damage,
-        });
+      // Recalculate movement if attacker has escape and survived
+      let highlightedHexes = new Set<HexId>();
+      if (hasEscape && !combat.attackerDestroyed && !updatedAttacker.hasMoved) {
+        highlightedHexes = getReachableHexes(updatedAttacker, newHexes, newUnits);
       }
 
       return {
         ...state,
         units: newUnits,
         hexes: newHexes,
-        selectedUnitId: null,
-        highlightedHexes: new Set(),
+        selectedUnitId: combat.attackerDestroyed ? null : (hasEscape ? action.attackerId : null),
+        highlightedHexes,
         attackableHexes: new Set(),
         lastCombatResult: combatResult,
       };
@@ -248,6 +343,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       // Update hex references
       const newHexes = new Map(state.hexes);
+      const newFactions = new Map(state.factions);
 
       const oldHexId = coordToId(unit.position);
       const oldHex = newHexes.get(oldHexId);
@@ -257,13 +353,32 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       const newHex = newHexes.get(targetHexId);
       if (newHex) {
-        newHexes.set(targetHexId, { ...newHex, unitId: action.unitId });
+        // AI also captures territory and explores ruins
+        const updatedHex = {
+          ...newHex,
+          unitId: action.unitId,
+          owner: unit.owner,
+        };
+
+        // AI explores ruins too
+        if (newHex.hasRuin && !newHex.ruinExplored) {
+          updatedHex.ruinExplored = true;
+          // AI gets salvage reward (simplified - always salvage)
+          const amount = Math.floor(Math.random() * (RUIN_SALVAGE_MAX - RUIN_SALVAGE_MIN + 1)) + RUIN_SALVAGE_MIN;
+          const faction = newFactions.get(unit.owner);
+          if (faction) {
+            newFactions.set(unit.owner, { ...faction, salvage: faction.salvage + amount });
+          }
+        }
+
+        newHexes.set(targetHexId, updatedHex);
       }
 
       return {
         ...state,
         units: newUnits,
         hexes: newHexes,
+        factions: newFactions,
       };
     }
 
@@ -279,39 +394,65 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       if (!attackerHex || !defenderHex) return state;
 
-      const { damage, defenderDestroyed } = calculateDamage(
-        attacker,
-        defender,
-        attackerHex,
-        defenderHex
-      );
+      // AI also uses new combat system with retaliation
+      const combat = resolveCombat(attacker, defender, attackerHex, defenderHex);
 
       const newUnits = new Map(state.units);
       const newHexes = new Map(state.hexes);
 
-      newUnits.set(action.attackerId, {
+      // Update attacker
+      let updatedAttacker = {
         ...attacker,
         hasAttacked: true,
-      });
-
-      const combatResult: CombatResult = {
-        attackerId: action.attackerId,
-        defenderId: action.defenderId,
-        damage,
-        defenderDestroyed,
-        attackerPosition: attacker.position,
-        defenderPosition: defender.position,
+        hasMoved: true,
       };
 
-      if (defenderDestroyed) {
+      // Apply retaliation damage
+      if (combat.defenderDamage > 0) {
+        updatedAttacker.currentHealth = attacker.currentHealth - combat.defenderDamage;
+      }
+
+      // AI veteran tracking
+      if (combat.attackerKilledDefender && !attacker.isVeteran) {
+        const newKills = attacker.kills + 1;
+        updatedAttacker.kills = newKills;
+        if (newKills >= VETERAN_KILL_THRESHOLD) {
+          updatedAttacker.isVeteran = true;
+          updatedAttacker.currentHealth = updatedAttacker.currentHealth + VETERAN_HP_BONUS;
+        }
+      }
+
+      // Handle attacker destruction from retaliation
+      if (combat.attackerDestroyed) {
+        newUnits.delete(action.attackerId);
+        newHexes.set(attackerHexId, { ...attackerHex, unitId: null });
+      } else {
+        newUnits.set(action.attackerId, updatedAttacker);
+      }
+
+      // Handle defender
+      if (combat.defenderDestroyed) {
         newUnits.delete(action.defenderId);
         newHexes.set(defenderHexId, { ...defenderHex, unitId: null });
       } else {
         newUnits.set(action.defenderId, {
           ...defender,
-          currentHealth: defender.currentHealth - damage,
+          currentHealth: defender.currentHealth - combat.attackerDamage,
         });
       }
+
+      const combatResult: CombatResult = {
+        attackerId: action.attackerId,
+        defenderId: action.defenderId,
+        attackerDamage: combat.attackerDamage,
+        defenderDamage: combat.defenderDamage,
+        defenderDestroyed: combat.defenderDestroyed,
+        attackerDestroyed: combat.attackerDestroyed,
+        attackerPosition: attacker.position,
+        defenderPosition: defender.position,
+        attackerGotKill: combat.attackerKilledDefender,
+        attackerPromoted: false,
+      };
 
       return {
         ...state,
@@ -512,6 +653,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
               currentHealth: unitDef.maxHealth,
               hasMoved: true, // Can't move on spawn turn
               hasAttacked: true, // Can't attack on spawn turn
+              kills: 0,
+              isVeteran: false,
+              persistUsed: false,
             });
 
             // Update hex
@@ -595,6 +739,31 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         hexes: newHexes,
         factions: newFactions,
+      };
+    }
+
+    case 'EXPLORE_RUIN': {
+      // Manual ruin exploration (if needed)
+      const hex = state.hexes.get(action.hexId);
+      if (!hex || !hex.hasRuin || hex.ruinExplored) return state;
+
+      const unit = state.units.get(action.unitId);
+      if (!unit) return state;
+
+      // Mark as explored
+      const newHexes = new Map(state.hexes);
+      newHexes.set(action.hexId, { ...hex, ruinExplored: true });
+
+      return {
+        ...state,
+        hexes: newHexes,
+      };
+    }
+
+    case 'CLEAR_RUIN_RESULT': {
+      return {
+        ...state,
+        lastRuinResult: null,
       };
     }
 

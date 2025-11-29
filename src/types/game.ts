@@ -43,6 +43,9 @@ export interface GameState {
   // Combat log for feedback
   lastCombatResult: CombatResult | null;
 
+  // Ruin exploration feedback
+  lastRuinResult: RuinResult | null;
+
   // Recruitment
   recruitmentQueues: Map<FactionId, RecruitmentOrder[]>;
 
@@ -54,10 +57,22 @@ export interface GameState {
 export interface CombatResult {
   attackerId: string;
   defenderId: string;
-  damage: number;
+  attackerDamage: number;       // Damage dealt to defender
+  defenderDamage: number;       // Retaliation damage to attacker
   defenderDestroyed: boolean;
+  attackerDestroyed: boolean;
   attackerPosition: { q: number; r: number };
   defenderPosition: { q: number; r: number };
+  // Veteran tracking
+  attackerGotKill: boolean;
+  attackerPromoted: boolean;
+}
+
+// Ruin exploration result
+export interface RuinResult {
+  hexId: HexId;
+  reward: 'salvage' | 'heal' | 'veteran';
+  amount?: number;  // For salvage rewards
 }
 
 // Action types for the reducer
@@ -80,4 +95,7 @@ export type GameAction =
   | { type: 'OPEN_RECRUITMENT_PANEL'; strongholdHexId: HexId }
   | { type: 'CLOSE_RECRUITMENT_PANEL' }
   // Territory
-  | { type: 'CAPTURE_TERRITORIES' };
+  | { type: 'CAPTURE_TERRITORIES' }
+  // Ruins
+  | { type: 'EXPLORE_RUIN'; unitId: string; hexId: HexId }
+  | { type: 'CLEAR_RUIN_RESULT' };

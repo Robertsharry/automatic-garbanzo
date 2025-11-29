@@ -26,6 +26,20 @@ export const STRONGHOLDS: StrongholdDef[] = [
   { coord: { q: 11, r: 5 }, name: 'Mt. Soledad', owner: null },
 ];
 
+// Ruins scattered across the map - explorable for rewards
+export const RUIN_LOCATIONS: AxialCoord[] = [
+  { q: 0, r: 3 },   // La Jolla caves
+  { q: 3, r: 1 },   // Old mall
+  { q: 6, r: 3 },   // Collapsed overpass
+  { q: 9, r: 0 },   // Research lab
+  { q: 13, r: 4 },  // Old bunker
+  { q: 8, r: 6 },   // Abandoned gas station
+  { q: 1, r: 9 },   // Shipwreck
+  { q: 6, r: 8 },   // Old bridge
+  { q: 12, r: 10 }, // Desert cache
+  { q: 9, r: 11 },  // Border outpost
+];
+
 // San Diego themed terrain layout (15 wide x 12 tall)
 // Designed for fun gameplay, not geographic accuracy
 // West = coast, center = ruins/highway, east = hills/wasteland/canyon
@@ -108,6 +122,11 @@ export function generateMap(): Map<HexId, HexTile> {
         s => s.coord.q === q && s.coord.r === r
       );
 
+      // Check if this is a ruin location
+      const hasRuin = RUIN_LOCATIONS.some(
+        loc => loc.q === q && loc.r === r
+      );
+
       hexes.set(id, {
         coord,
         terrain,
@@ -115,6 +134,8 @@ export function generateMap(): Map<HexId, HexTile> {
         isStronghold: !!stronghold,
         strongholdName: stronghold?.name,
         unitId: null,
+        hasRuin: hasRuin && !stronghold, // Don't put ruins on strongholds
+        ruinExplored: false,
       });
     }
   }

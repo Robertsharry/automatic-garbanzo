@@ -1,7 +1,8 @@
 import React from 'react';
 import { HexTile as HexTileType, PixelCoord } from '../../types/hex';
-import { Unit, UNIT_DEFINITIONS } from '../../types/units';
+import { Unit, UNIT_DEFINITIONS, VETERAN_HP_BONUS } from '../../types/units';
 import { TERRAIN_DEFINITIONS } from '../../types/terrain';
+import { FACTION_DEFINITIONS } from '../../types/factions';
 
 interface HexTileProps {
   hex: HexTileType;
@@ -32,6 +33,7 @@ const HexTile: React.FC<HexTileProps> = ({
     isMoveable && 'moveable',
     isAttackable && 'attackable',
     hex.isStronghold && 'hex-stronghold',
+    hex.hasRuin && !hex.ruinExplored && 'has-ruin',
   ]
     .filter(Boolean)
     .join(' ');
@@ -39,11 +41,17 @@ const HexTile: React.FC<HexTileProps> = ({
   // Calculate health bar percentage and color
   const getHealthInfo = (unit: Unit) => {
     const def = UNIT_DEFINITIONS[unit.type];
-    const percent = (unit.currentHealth / def.maxHealth) * 100;
+    const maxHp = def.maxHealth + (unit.isVeteran ? VETERAN_HP_BONUS : 0);
+    const percent = (unit.currentHealth / maxHp) * 100;
     let colorClass = 'full';
     if (percent <= 30) colorClass = 'low';
     else if (percent <= 60) colorClass = 'mid';
-    return { percent, colorClass };
+    return { percent, colorClass, maxHp };
+  };
+
+  // Get faction color for unit border
+  const getFactionColor = (unit: Unit) => {
+    return FACTION_DEFINITIONS[unit.owner]?.color || '#888';
   };
 
   return (
@@ -58,23 +66,51 @@ const HexTile: React.FC<HexTileProps> = ({
       onClick={onClick}
     >
       {/* Terrain emoji (subtle background) */}
-      {!unit && !hex.isStronghold && (
+      {!unit && !hex.isStronghold && !hex.hasRuin && (
         <span className="terrain-icon">{terrain.emoji}</span>
+      )}
+
+      {/* Unexplored ruin indicator */}
+      {hex.hasRuin && !hex.ruinExplored && !unit && (
+        <span className="ruin-icon">🏚️</span>
       )}
 
       {/* Unit display */}
       {unit && (
-        <div className="unit-sprite" data-faction={unit.owner}>
+        <div
+          className={`unit-sprite ${unit.isVeteran ? 'veteran' : ''}`}
+          data-faction={unit.owner}
+          style={{ borderColor: getFactionColor(unit) }}
+        >
+          {/* Veteran star badge */}
+          {unit.isVeteran && <span className="veteran-badge">⭐</span>}
+
+          {/* Kill count indicator */}
+          {unit.kills > 0 && !unit.isVeteran && (
+            <span className="kill-count">{unit.kills}</span>
+          )}
+
           <span className="unit-emoji">
             {UNIT_DEFINITIONS[unit.type].emoji}
           </span>
+
           <div className="health-bar">
             <div
               className={`health-fill ${getHealthInfo(unit).colorClass}`}
               style={{ width: `${getHealthInfo(unit).percent}%` }}
             />
           </div>
+
+          {/* HP text */}
+          <span className="hp-text">
+            {unit.currentHealth}/{getHealthInfo(unit).maxHp}
+          </span>
         </div>
+      )}
+
+      {/* Stronghold indicator */}
+      {hex.isStronghold && !unit && (
+        <span className="stronghold-icon">🏰</span>
       )}
 
       {/* Stronghold name tooltip */}
