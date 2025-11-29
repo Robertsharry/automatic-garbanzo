@@ -1,0 +1,293 @@
+/* Hex Grid Styles */
+
+.hex-grid-container {
+  position: relative;
+  margin: 0 auto;
+}
+
+.hex-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Pointy-top hexagon using CSS clip-path */
+.hex-tile {
+  --hex-size: 40px;
+  --hex-width: calc(var(--hex-size) * 1.732);
+  --hex-height: calc(var(--hex-size) * 2);
+
+  width: var(--hex-width);
+  height: var(--hex-height);
+  position: absolute;
+  clip-path: polygon(
+    50% 0%,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0% 75%,
+    0% 25%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.1s ease;
+  font-size: 1.2rem;
+  user-select: none;
+}
+
+.hex-tile:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  filter: brightness(1.15);
+  z-index: 10;
+}
+
+/* Terrain backgrounds */
+.terrain-ruins {
+  background: linear-gradient(135deg, #4a4a4a 0%, #5a5a5a 50%, #4a4a4a 100%);
+}
+
+.terrain-highway {
+  background: linear-gradient(135deg, #2d2d2d 0%, #3d3d3d 50%, #2d2d2d 100%);
+}
+
+.terrain-hills {
+  background: linear-gradient(135deg, #7d6b4e 0%, #9b8968 50%, #7d6b4e 100%);
+}
+
+.terrain-wasteland {
+  background: linear-gradient(135deg, #b89a64 0%, #d4b884 50%, #b89a64 100%);
+}
+
+.terrain-coast {
+  background: linear-gradient(135deg, #4d6a7c 0%, #6d8a9c 50%, #4d6a7c 100%);
+}
+
+.terrain-canyon {
+  background: linear-gradient(135deg, #2d4c2d 0%, #4d6c4d 50%, #2d4c2d 100%);
+}
+
+/* Faction territory borders */
+.hex-tile::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  clip-path: inherit;
+  pointer-events: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.hex-tile[data-owner="remnants"]::before {
+  box-shadow: inset 0 0 0 3px var(--faction-remnants);
+}
+
+.hex-tile[data-owner="freewayKings"]::before {
+  box-shadow: inset 0 0 0 3px var(--faction-freeway-kings);
+}
+
+.hex-tile[data-owner="coronadoHoldouts"]::before {
+  box-shadow: inset 0 0 0 3px var(--faction-coronado);
+}
+
+.hex-tile[data-owner="fungalCult"]::before {
+  box-shadow: inset 0 0 0 3px var(--faction-fungal);
+}
+
+/* Stronghold indicator */
+.hex-stronghold::after {
+  content: '🏰';
+  position: absolute;
+  top: 4px;
+  font-size: 0.7rem;
+  filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5));
+}
+
+/* Selection states */
+.hex-tile.selected {
+  z-index: 20;
+}
+
+.hex-tile.selected::before {
+  box-shadow: inset 0 0 0 4px var(--selection-selected) !important;
+  animation: pulse-selected 1s ease-in-out infinite;
+}
+
+@keyframes pulse-selected {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.hex-tile.moveable {
+  z-index: 5;
+}
+
+.hex-tile.moveable::before {
+  background: var(--selection-move);
+}
+
+.hex-tile.attackable {
+  z-index: 5;
+}
+
+.hex-tile.attackable::before {
+  background: var(--selection-attack);
+  animation: pulse-attack 0.5s ease-in-out infinite;
+}
+
+@keyframes pulse-attack {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+/* Terrain emoji (subtle) */
+.terrain-icon {
+  position: absolute;
+  font-size: 0.9rem;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Unit on hex */
+.unit-sprite {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+}
+
+.unit-emoji {
+  font-size: 1.6rem;
+  filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+  transition: transform 0.1s ease;
+}
+
+/* Faction-colored unit glow */
+.unit-sprite[data-faction="remnants"] .unit-emoji {
+  filter: drop-shadow(0 0 6px var(--faction-remnants)) drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+}
+
+.unit-sprite[data-faction="freewayKings"] .unit-emoji {
+  filter: drop-shadow(0 0 6px var(--faction-freeway-kings)) drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+}
+
+.unit-sprite[data-faction="coronadoHoldouts"] .unit-emoji {
+  filter: drop-shadow(0 0 6px var(--faction-coronado)) drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+}
+
+.unit-sprite[data-faction="fungalCult"] .unit-emoji {
+  filter: drop-shadow(0 0 6px var(--faction-fungal)) drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+}
+
+/* Health bar */
+.health-bar {
+  width: 70%;
+  height: 4px;
+  background: #1a1a1a;
+  border-radius: 2px;
+  margin-top: 2px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.health-fill {
+  height: 100%;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.health-fill.full {
+  background: var(--health-full);
+}
+
+.health-fill.mid {
+  background: var(--health-mid);
+}
+
+.health-fill.low {
+  background: var(--health-low);
+}
+
+/* Combat animations */
+.hex-tile.attacking .unit-emoji {
+  animation: attack-shake 0.3s ease-in-out;
+}
+
+@keyframes attack-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+}
+
+.hex-tile.hit .unit-emoji {
+  animation: hit-flash 0.3s ease-in-out;
+}
+
+@keyframes hit-flash {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(2) sepia(1) hue-rotate(-50deg); }
+}
+
+.damage-number {
+  position: absolute;
+  top: -15px;
+  font-size: 1rem;
+  font-weight: bold;
+  color: var(--health-low);
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+  animation: damage-float 0.8s ease-out forwards;
+  pointer-events: none;
+  z-index: 100;
+}
+
+@keyframes damage-float {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-15px) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-25px) scale(0.8);
+  }
+}
+
+.hex-tile.destroyed .unit-sprite {
+  animation: destruction 0.5s ease-out forwards;
+}
+
+@keyframes destruction {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+/* Stronghold name tooltip */
+.stronghold-name {
+  position: absolute;
+  bottom: -18px;
+  font-size: 0.6rem;
+  color: var(--text-primary);
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.hex-tile:hover .stronghold-name {
+  opacity: 1;
+}

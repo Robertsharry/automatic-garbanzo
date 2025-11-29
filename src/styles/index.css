@@ -1,0 +1,592 @@
+/* Wasteland SD - Main Styles */
+
+:root {
+  /* Terrain colors */
+  --terrain-ruins: #4a4a4a;
+  --terrain-highway: #2d2d2d;
+  --terrain-hills: #8b7355;
+  --terrain-wasteland: #c4a574;
+  --terrain-coast: #5d7a8c;
+  --terrain-canyon: #3d5c3d;
+
+  /* Faction colors */
+  --faction-remnants: #3498db;
+  --faction-freeway-kings: #e74c3c;
+  --faction-coronado: #2980b9;
+  --faction-fungal: #9b59b6;
+  --faction-neutral: #7f8c8d;
+
+  /* UI colors */
+  --bg-dark: #1a1a1a;
+  --bg-panel: #252525;
+  --bg-hover: #333333;
+  --text-primary: #e0d6c8;
+  --text-secondary: #9a9a9a;
+  --accent: #d4763b;
+  --accent-hover: #e8864b;
+
+  /* Selection colors */
+  --selection-move: rgba(46, 204, 113, 0.5);
+  --selection-attack: rgba(231, 76, 60, 0.5);
+  --selection-selected: #f1c40f;
+
+  /* Health bar */
+  --health-full: #2ecc71;
+  --health-mid: #f1c40f;
+  --health-low: #e74c3c;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* Font */
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Typography */
+h1, h2, h3 {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+h1 {
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+/* Buttons */
+button {
+  font-family: inherit;
+  font-size: 0.875rem;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Panels */
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid #333;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+}
+
+/* Game Layout */
+.game-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--accent);
+}
+
+.game-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.game-map {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--spacing-lg);
+}
+
+.game-sidebar {
+  width: 280px;
+  background: var(--bg-panel);
+  border-left: 1px solid #333;
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  overflow-y: auto;
+}
+
+.game-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--bg-panel);
+  border-top: 1px solid #333;
+}
+
+/* Utility */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.gap-sm {
+  gap: var(--spacing-sm);
+}
+
+.gap-md {
+  gap: var(--spacing-md);
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+/* Header styles */
+.header-left h1 {
+  color: var(--accent);
+}
+
+.header-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.turn-indicator {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.phase-indicator {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.header-right {
+  font-size: 1rem;
+}
+
+/* Unit Panel styles */
+.unit-panel {
+  min-height: 200px;
+}
+
+.unit-panel .hint {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.unit-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.unit-icon {
+  font-size: 2.5rem;
+}
+
+.unit-title h3 {
+  margin: 0;
+}
+
+.faction-name {
+  font-size: 0.75rem;
+}
+
+.unit-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-value {
+  font-weight: 600;
+}
+
+.health-bar-large {
+  flex: 1;
+  height: 8px;
+  background: #1a1a1a;
+  border-radius: 4px;
+  margin: 0 var(--spacing-sm);
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.health-bar-large .health-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.unit-status {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.status-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.status-badge.ready {
+  background: var(--health-full);
+  color: #000;
+}
+
+.status-badge.moved {
+  background: var(--health-mid);
+  color: #000;
+}
+
+.status-badge.attacked {
+  background: var(--health-low);
+  color: #fff;
+}
+
+.deselect-btn {
+  width: 100%;
+}
+
+/* Faction Overview */
+.faction-overview h3 {
+  margin-bottom: var(--spacing-sm);
+}
+
+.faction-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) 0;
+  font-size: 0.875rem;
+}
+
+.faction-row.active {
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0 calc(-1 * var(--spacing-md));
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.faction-row.defeated {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.faction-row .faction-name {
+  flex: 1;
+}
+
+.faction-row .faction-units {
+  color: var(--text-secondary);
+}
+
+/* Help Panel */
+.help-panel h3 {
+  margin-bottom: var(--spacing-sm);
+}
+
+.help-panel ul {
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.help-panel li {
+  padding: 2px 0;
+}
+
+.help-panel li::before {
+  content: '• ';
+  color: var(--accent);
+}
+
+/* Footer styles */
+.footer-left,
+.footer-right {
+  min-width: 150px;
+}
+
+.footer-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.units-status {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Modal styles */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: var(--bg-panel);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-xl);
+  max-width: 400px;
+  text-align: center;
+}
+
+.victory-modal h2 {
+  font-size: 2rem;
+  margin-bottom: var(--spacing-md);
+}
+
+.victory-content,
+.defeat-content {
+  margin-bottom: var(--spacing-lg);
+}
+
+.turn-count {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-top: var(--spacing-sm);
+}
+
+.winner-info {
+  font-weight: 600;
+  margin-top: var(--spacing-sm);
+}
+
+/* Recruitment Panel */
+.recruitment-panel {
+  min-width: 400px;
+  max-width: 500px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.panel-header h2 {
+  margin: 0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.close-btn:hover {
+  color: var(--text-primary);
+}
+
+.salvage-info {
+  background: rgba(0, 0, 0, 0.3);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--spacing-md);
+  text-align: center;
+}
+
+.salvage-info strong {
+  color: var(--accent);
+}
+
+.unit-options h3 {
+  margin-bottom: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.unit-cards {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.unit-card {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.3);
+  border: 2px solid #444;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.unit-card:hover:not(.disabled) {
+  border-color: var(--accent);
+  background: rgba(212, 118, 59, 0.1);
+}
+
+.unit-card.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.unit-card-icon {
+  font-size: 2rem;
+  margin-bottom: var(--spacing-xs);
+}
+
+.unit-card-name {
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+}
+
+.unit-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.unit-card-stats span {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+
+.unit-card-cost {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.queue-info {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid #333;
+}
+
+.queue-info h3 {
+  margin-bottom: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: rgba(0, 0, 0, 0.2);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+}
+
+.queue-item .turns-remaining {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.recruit-hint {
+  margin-top: var(--spacing-md);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
